@@ -98,6 +98,8 @@ These are not included in the repository:
 
 Create a Lambda function from each folder, with permission to use the services it calls. `sentimentAnalysis` also needs the `axios` package.
 
+The two synthetic data functions are optional. They need the `axios` and `plotly` packages, and these environment variables: `PLOTLY_USERNAME`, `PLOTLY_KEY` and `STUDENT_ID` (the ID of the dataset to plot). Their data address and SageMaker endpoint also need replacing.
+
 Then create two WebSocket APIs in API Gateway, each with a stage named `prod` and the `$connect`, `$disconnect` and `$default` routes. Choose the route with `$request.body.action`, and add one more route to each:
 
 | API | Route | Lambda function |

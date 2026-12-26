@@ -6,12 +6,12 @@ import axios from 'axios';
 // Create SageMakerRuntimeClient
 const client = new SageMakerRuntimeClient({});
 
-const studentID = 'REMOVED';
+const studentID = process.env.STUDENT_ID;
 
 const url = 'https://y2gtfx0jg3.execute-api.us-east-1.amazonaws.com/prod/';
 
-const PLOTLY_USERNAME = 'REMOVED';
-const PLOTLY_KEY = 'REMOVED';
+const PLOTLY_USERNAME = process.env.PLOTLY_USERNAME;
+const PLOTLY_KEY = process.env.PLOTLY_KEY;
 
 // Initialize Plotly with user details.
 let plotly = Plotly(PLOTLY_USERNAME, PLOTLY_KEY);
