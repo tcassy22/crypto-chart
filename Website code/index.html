@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CryptoChart</title>
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css">
+    <script src="https://code.iconify.design/iconify-icon/1.0.8/iconify-icon.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-image: url('https://coursework2-data-visualization.s3.amazonaws.com/bg3.jpg');
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-size: cover;
+            overflow: hidden;
+            background-position: center top 160px;
+            background-color: black;
+        }
+
+        .title-coin {
+            font-size: 25px;
+            text-align: left;
+            color: white;
+            margin-left: 2%;
+        }
+
+        .button-container {
+            margin-left: 7%;
+        }
+
+        #coin-1,
+        #coin-2 {
+            font-size: 22px;
+            vertical-align: middle;
+            margin-top: -2.5px;
+        }
+
+        #coin-2 {
+            color: #157b7c;
+        }
+
+        .container {
+            display: flex;
+            margin-top: -3px;
+        }
+
+        .coin-btns {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-right: 2%;
+            padding: 8px;
+        }
+
+        .coin-btns button {
+            background-color: transparent;
+            border: 2px solid white;
+            padding: 8px;
+            border-radius: 5px;
+            margin: 5px;
+            cursor: pointer;
+            transition: color 0.3s, border-color 0.3s;
+            font-size: 24px;
+            color: white;
+        }
+
+        .time-s-btn {
+            font-family: 'Poppins', sans-serif;
+            background-color: transparent;
+            border: none;
+            border-bottom: 2px solid white;
+            padding: 8px;
+            margin: 5px;
+            cursor: pointer;
+            transition: color 0.3s, border-color 0.3s;
+            font-size: 12px;
+            color: white;
+        }
+
+
+        .coin-btns button:hover,
+        .time-s-btn:hover {
+            color: #2980b9;
+            border-color: #2980b9;
+        }
+
+        .coin-btns iconify-icon {
+            width: 24px;
+            height: 24px;
+            margin-left: auto;
+            transition: color 0.3s;
+        }
+
+        .coin-btns button:hover iconify-icon,
+        .time-s-btn:hover {
+            color: #2980b9;
+        }
+
+        .graph-container-1 {
+            width: 700px;
+            height: 400px;
+            background: transparent;
+            border-radius: 5px;
+            margin-left: -28px;
+            margin-top: -20px;
+        }
+
+        .container-2 {
+            margin-left: 64%;
+        }
+
+        .senti-box-container {
+            width: 430px;
+            height: 450px;
+            background: transparent;
+            margin-left: 1%;
+            margin-top: -390px;
+            border-radius: 5px;
+        }
+
+        #cal {
+            position: relative;
+            color: white;
+            font-size: 22px;
+            top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1 class="title-coin">
+        Crypt<iconify-icon icon="logos:bitcoin" id="coin-1"></iconify-icon>Char<iconify-icon icon="formkit:tether" id="coin-2"></iconify-icon>
+    </h1>
+
+    <div class="button-container">
+        <button class="time-s-btn" id="daily-btn">DAILY</button>
+        <button class="time-s-btn" id="weekly-btn">WEEKLY</button>
+        <button class="time-s-btn" id="monthly-btn">MONTHLY</button>
+        <ion-icon name="calendar-outline" id="cal"></ion-icon>
+    </div>
+
+    <div class="container">
+        <!-- Cryptocurrency selection buttons -->
+        <div class="coin-btns">
+            <!-- Bitcoin button -->
+            <button id="bitcoin-btn" class="coin-button" title="Bitcoin" onclick="sendRequest('bitcoin')">
+                <iconify-icon class="coin-icon" icon="bitcoin-icons:bitcoin-filled"></iconify-icon>
+            </button>
+
+            <!-- Ethereum button -->
+            <button id="ethereum-btn" class="coin-button" title="Ethereum" onclick="sendRequest('ethereum')">
+                <iconify-icon class="coin-icon" icon="mdi:ethereum"></iconify-icon>
+            </button>
+
+            <!-- Tether button -->
+            <button id="tether-btn" class="coin-button" title="Tether" onclick="sendRequest('tether')">
+                <iconify-icon class="coin-icon" icon="simple-icons:tether"></iconify-icon>
+            </button>
+
+            <!-- Solana button -->
+            <button id="solana-btn" class="coin-button" title="Solana" onclick="sendRequest('solana')">
+                <iconify-icon class="coin-icon" icon="formkit:solana"></iconify-icon>
+            </button>
+
+            <!-- Cardano button -->
+            <button id="cardano-btn" class="coin-button" title="Cardano" onclick="sendRequest('cardano')">
+                <iconify-icon class="coin-icon" icon="formkit:cardano"></iconify-icon>
+            </button>
+        </div>
+
+        <!-- Historical data graph container -->
+        <div class="graph-container-1">
+            <div id="historical-data" style="width:720px;height:390px;"></div>
+        </div>
+    </div>
+
+    <!-- Sentiment analysis chart container -->
+    <div class="container-2">
+        <div class="senti-box-container">
+            <div id="sunburst-chart"></div>
+        </div>
+    </div>
+</body>
+
+<script>
+    // WebSocket connections 
+    let connection1 = new WebSocket("wss://4cvvk23sp4.execute-api.us-east-1.amazonaws.com/prod/");
+    let connection2 = new WebSocket("wss://fx6lluikxe.execute-api.us-east-1.amazonaws.com/prod/");
+    let aggregationMode = 'daily';
+
+    // Default selected currency
+    let selectedCurrency = "bitcoin";
+
+    // Function to request historical data for a specific currency
+    function requestHistoricalData(currency) {
+        if (connection1.readyState === WebSocket.OPEN) {
+            let histData = {
+                action: "historicalPredData",
+                data: currency
+            };
+
+            connection1.send(JSON.stringify(histData));
+        } else {
+            console.error("WebSocket connection is not open yet.");
+        }
+    }
+
+    // Function to request sentiment data
+    function requestSentimentData() {
+        if (connection2.readyState === WebSocket.OPEN) {
+            let sentiData = {
+                action: "sentimentData",
+            };
+
+            connection2.send(JSON.stringify(sentiData));
+
+            console.log("Data request sent for sentiment data");
+        } else if (connection2.readyState === WebSocket.CONNECTING) {
+            // If connection is still connecting, wait for it to open and then send data
+            connection2.addEventListener('open', function () {
+                let sentiData = {
+                    action: "sentimentData",
+                };
+
+                connection2.send(JSON.stringify(sentiData));
+
+                console.log("Data request sent for sentiment data after connection open");
+            });
+        } else {
+            console.error("WebSocket connection is not open yet.");
+        }
+    }
+
+
+    // Event listener for when the page is loaded
+    window.addEventListener('load', function () {
+        let dailyButton = document.getElementById('daily-btn');
+        dailyButton.style.borderColor = '#2980b9';
+        dailyButton.style.color = '#2980b9';
+
+        // Send requests for historical and sentiment data on page load
+        sendRequest('bitcoin');
+        requestSentimentData();
+
+    });
+    // Event listener for when historical data is received from connection1
+    connection1.onmessage = function (event) {
+        let data = JSON.parse(event.data);
+        plotGraph(data);
+    };
+
+    // Function to send a request for historical data of a specific cryptocurrency
+    function sendRequest(coin) {
+        selectedCurrency = coin.toLowerCase();
+        requestHistoricalData(selectedCurrency);
+
+        // Highlight the selected coin button 
+        document.querySelectorAll('.coin-button').forEach(button => {
+            button.style.borderColor = '';
+            button.querySelector('.coin-icon').style.color = '';
+        });
+
+        let selectedButton = document.getElementById(coin.toLowerCase() + '-btn');
+        selectedButton.style.borderColor = '#2980b9';
+        selectedButton.querySelector('.coin-icon').style.color = '#2980b9';
+    }
+
+    // Event listener for when connection1 is successfully opened
+    connection1.onopen = function (event) {
+        console.log("Connected connection 1: " + JSON.stringify(event));
+        requestHistoricalData(selectedCurrency);
+    };
+
+    // Event listener for when sentiment data is received from connection2
+    connection2.onmessage = function (event) {
+        let data = JSON.parse(event.data);
+        plotChart(data);
+    };
+
+    connection2.onerror = function (error) {
+        console.log("WebSocket Error (Connection 2): " + JSON.stringify(error));
+    };
+
+    // Function to plot historical data graph
+    function plotGraph(data) {
+        if (data.cryptocurrency.length === 0) {
+            Plotly.newPlot("historical-data", [], {
+                title: {
+                    text: selectedCurrency.toUpperCase(),
+                    font: {
+                        color: '#FFFFFF',
+                        family: 'Poppins, sans-serif',
+                    }
+                },
+                showlegend: false,
+                paper_bgcolor: "rgba(0, 0, 0, 0)",
+                plot_bgcolor: "rgba(0, 0, 0, 0)",
+                xaxis: {
+                    title: {
+                        text: 'Date',
+                        font: {
+                            color: '#FFFFFF',
+                            family: 'Poppins, sans-serif',
+                        }
+                    },
+                    type: 'date',
+                    showgrid: false,
+                    tickfont: {
+                        color: '#FFFFFF'
+                    }
+                },
+                yaxis: {
+                    title: {
+                        text: 'Price',
+                        font: {
+                            color: '#FFFFFF',
+                            family: 'Poppins, sans-serif',
+                        }
+                    },
+                    showgrid: false,
+                    tickfont: {
+                        color: '#FFFFFF'
+                    }
+                }
+            });
+        } else {
+            if (data.currency && data.currency != "") {
+                selectedCurrency = data.currency;
+                document.querySelectorAll('.coin-button').forEach(button => {
+                    button.style.borderColor = '';
+                    button.querySelector('.coin-icon').style.color = '';
+                });
+
+                let selectedButton = document.getElementById(selectedCurrency.toLowerCase() + '-btn');
+                selectedButton.style.borderColor = '#2980b9';
+                selectedButton.querySelector('.coin-icon').style.color = '#2980b9';
+            }
+
+            let aggregatedData = aggregateData(data.cryptocurrency.filter(dataPoint => dataPoint.currency.toLowerCase() === selectedCurrency), aggregationMode);
+
+            // Extract x and y data for plotting
+            let historicalXData = aggregatedData.map(dataPoint => dataPoint.timestamp);
+            let historicalYData = aggregatedData.map(dataPoint => parseFloat(dataPoint.price));
+            let historicalColor = getRandomColor();
+
+            // Define trace for historical data
+            let historicalTrace = {
+                x: historicalXData,
+                y: historicalYData,
+                mode: 'lines',
+                name: "Historical Data",
+                line: {
+                    color: historicalColor
+                }
+            };
+
+            // Define layout for the plot
+            let layout = {
+                title: {
+                    text: selectedCurrency.toUpperCase(),
+                    font: {
+                        color: '#FFFFFF',
+                        family: 'Poppins, sans-serif',
+                    }
+                },
+                showlegend: true,
+                paper_bgcolor: "rgba(0, 0, 0, 0)",
+                plot_bgcolor: "rgba(0, 0, 0, 0)",
+                legend: {
+                    font: {
+                        color: '#FFFFFF',
+                        family: 'Poppins, sans-serif',
+                    }
+                },
+                xaxis: {
+                    title: {
+                        text: 'Date',
+                        font: {
+                            color: '#FFFFFF',
+                            family: 'Poppins, sans-serif',
+                        }
+                    },
+                    type: 'date',
+                    showgrid: false,
+                    tickfont: {
+                        color: '#FFFFFF'
+                    }
+                },
+                yaxis: {
+                    title: {
+                        text: 'Price',
+                        font: {
+                            color: '#FFFFFF',
+                            family: 'Poppins, sans-serif',
+                        }
+                    },
+                    showgrid: false,
+                    tickfont: {
+                        color: '#FFFFFF'
+                    }
+                }
+            };
+
+            // Initialize the array with the historical trace data
+            let dataForPlotly = [historicalTrace];
+
+            // Check if there is predicted price data and it is not empty
+            if (data.pricePred && data.pricePred[0].prices.length !== 0) {
+                let predPrices = data.pricePred[0].prices;
+                let predXData = [];
+
+                let groupedPredPrices = []; // Initialize an array to hold aggregated predicted prices
+                let startDate = new Date(aggregatedData[aggregatedData.length - 1].timestamp); // Determine the start date for predictions based on the last timestamp in aggregated data
+
+                // Aggregate predicted prices based on the selected aggregation mode
+                switch (aggregationMode) {
+                    case 'weekly':
+                        // Aggregate prices on a weekly basis
+                        for (let i = 0; i < predPrices.length; i += 7) {
+                            let weekPrices = predPrices.slice(i, i + 7);
+                            let avgPrice = weekPrices.reduce((total, price) => total + price, 0) / weekPrices.length;
+                            groupedPredPrices.push(avgPrice);
+
+                            let predDate = new Date(startDate);
+                            predDate.setDate(startDate.getDate() + i);
+                            predXData.push(predDate);
+                        }
+                        break;
+                    case 'monthly':
+                        // Aggregate prices on a monthly basis
+                        for (let i = 0, monthIndex = 0; i < predPrices.length; i += 28, monthIndex++) {
+                            let monthPrices = predPrices.slice(i, i + 28);
+                            let avgPrice = monthPrices.reduce((total, price) => total + price, 0) / monthPrices.length;
+                            groupedPredPrices.push(avgPrice);
+
+                            let predDate = new Date(startDate.getFullYear(), startDate.getMonth() + monthIndex, 1);
+                            predXData.push(predDate);
+                        }
+                        break;
+                    default:
+                        // Default case where no aggregation is performed, and each predicted price is treated individually
+                        for (let i = 0; i < predPrices.length; i++) {
+                            let predDate = new Date(startDate);
+                            predDate.setDate(startDate.getDate() + i);
+                            predXData.push(predDate);
+                        }
+                        groupedPredPrices = predPrices;
+                        break;
+                }
+
+                // Define trace for prediction data
+                let predTrace = {
+                    x: predXData,
+                    y: groupedPredPrices,
+                    mode: 'lines',
+                    name: 'Prediction',
+                    line: {
+                        color: '#FFA500'
+                    }
+                };
+
+                dataForPlotly.push(predTrace);
+            }
+
+            // Plot the data
+            Plotly.newPlot("historical-data", dataForPlotly, layout);
+
+        }
+
+    }
+
+    // Object to store sentiment data for different cryptocurrencies
+    let cryptoReviews = {
+        "bitcoin": { total: 0, posCount: 0, negCount: 0, neutralCount: 0 },
+        "ethereum": { total: 0, posCount: 0, negCount: 0, neutralCount: 0 },
+        "tether": { total: 0, posCount: 0, negCount: 0, neutralCount: 0 },
+        "solana": { total: 0, posCount: 0, negCount: 0, neutralCount: 0 },
+        "cardano": { total: 0, posCount: 0, negCount: 0, neutralCount: 0 }
+    };
+
+    function plotChart(data) {
+        for (let point of data) {
+            let currency = point.currency;
+            let sentiment = point.sentiment;
+
+
+            // Update sentiment counts for each cryptocurrency
+            cryptoReviews[currency].total++;
+            switch (sentiment) {
+                case 'pos':
+                    cryptoReviews[currency].posCount++;
+                    break;
+                case 'neg':
+                    cryptoReviews[currency].negCount++;
+                    break;
+                default:
+                    cryptoReviews[currency].neutralCount++;
+                    break;
+            }
+        }
+
+
+        // Define data for sunburst chart
+        let dataP = [
+            {
+                "type": "sunburst",
+                "labels": ["Cryptocurrency", "Bitcoin", "Ethereum", "Tether", "Solana", "Cardano", "Positive", "Negative", "Neutral", "Positive", "Negative", "Neutral", "Positive", "Negative", "Neutral", "Positive", "Negative", "Neutral", "Positive", "Negative", "Neutral"],
+                "parents": ["", "Cryptocurrency", "Cryptocurrency", "Cryptocurrency", "Cryptocurrency", "Cryptocurrency", "Bitcoin", "Bitcoin", "Bitcoin", "Ethereum", "Ethereum", "Ethereum", "Tether", "Tether", "Tether", "Solana", "Solana", "Solana", "Cardano", "Cardano", "Cardano"],
+                "values": [
+                    cryptoReviews["bitcoin"].total + cryptoReviews["ethereum"].total + cryptoReviews["tether"].total + cryptoReviews["solana"].total + cryptoReviews["cardano"].total,
+                    cryptoReviews["bitcoin"].total,
+                    cryptoReviews["ethereum"].total,
+                    cryptoReviews["tether"].total,
+                    cryptoReviews["solana"].total,
+                    cryptoReviews["cardano"].total,
+                    cryptoReviews["bitcoin"].posCount,
+                    cryptoReviews["bitcoin"].negCount,
+                    cryptoReviews["bitcoin"].neutralCount,
+                    cryptoReviews["ethereum"].posCount,
+                    cryptoReviews["ethereum"].negCount,
+                    cryptoReviews["ethereum"].neutralCount,
+                    cryptoReviews["tether"].posCount,
+                    cryptoReviews["tether"].negCount,
+                    cryptoReviews["tether"].neutralCount,
+                    cryptoReviews["solana"].posCount,
+                    cryptoReviews["solana"].negCount,
+                    cryptoReviews["solana"].neutralCount,
+                    cryptoReviews["cardano"].posCount,
+                    cryptoReviews["cardano"].negCount,
+                    cryptoReviews["cardano"].neutralCount,
+                ],
+                "outsidetextfont": { size: 12, color: "white" },
+                "leaf": { "opacity": 0.8 },
+                "marker": { "line": { "width": 2 } },
+                "branchvalues": 'total',
+                "hoverinfo": ["label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value", "label+value"],
+                "marker": {
+                    "line": {
+                        "width": 3,
+                        "color": "white"
+                    }
+                },
+            }
+        ];
+
+        // Define layout for the sunburst chart
+        let layout = {
+            title: {
+                text: "Sentiment Analysis Result",
+                font: {
+                    color: 'white',
+                    family: 'Poppins, sans-serif',
+                }
+            },
+            "margin": { "l": 0, "r": 20, "b": 0, "t": 30 },
+            paper_bgcolor: "rgba(0, 0, 0, 0)",
+            plot_bgcolor: "rgba(0, 0, 0, 0)",
+        };
+
+        Plotly.newPlot('sunburst-chart', dataP, layout, { showSendToCloud: true });
+    }
+
+    // Function to generate random color
+    function getRandomColor() {
+        let red = Math.floor(Math.random() * 128) + 128;
+        let green = Math.floor(Math.random() * 128) + 128;
+        let blue = Math.floor(Math.random() * 128) + 128;
+
+        let color = "#" + red.toString(16).padStart(2, '0') +
+            green.toString(16).padStart(2, '0') +
+            blue.toString(16).padStart(2, '0');
+
+        return color;
+    }
+
+    // Function to aggregate data based on a specified mode 
+    function aggregateData(data, mode) {
+        let aggregatedData = [];
+        let sum = 0, count = 0;
+        let currentDate = null, startDateOfWeek = null; // Variables to track the current date and the start date of the week
+
+        // Iterate over each data point in the input data
+        data.forEach((dataPoint, index) => {
+            let dataDate = new Date(dataPoint.timestamp); // Convert the timestamp of the data point to a Date object
+
+            // Switch statement to handle different aggregation modes
+            switch (mode) {
+                case 'weekly':
+                    // For the first data point or when starting a new week
+                    if (startDateOfWeek === null) {
+                        startDateOfWeek = new Date(dataDate.setDate(dataDate.getDate() - dataDate.getDay()));
+                    }
+
+                    // If the current data point falls within the current week
+                    if (dataDate >= startDateOfWeek && dataDate < new Date(startDateOfWeek.getTime() + 7 * 24 * 60 * 60 * 1000)) {
+                        sum += parseFloat(dataPoint.price);
+                        count++;
+                    } else {
+                        // At the end of the week, push the aggregated data point (average price for the week)
+                        aggregatedData.push({ timestamp: startDateOfWeek.toISOString().split('T')[0], price: (sum / count) });
+
+                        // Reset variables for the next week
+                        startDateOfWeek = new Date(dataDate.setDate(dataDate.getDate() - dataDate.getDay()));
+                        sum = parseFloat(dataPoint.price);
+                        count = 1;
+                    }
+                    break;
+                case 'monthly':
+                    // For the first data point or when starting a new month
+                    if (currentDate === null || dataDate.getMonth() !== currentDate.getMonth()) {
+                        if (count > 0) {
+                            // Push the aggregated data point (average price for the month)
+                            aggregatedData.push({ timestamp: currentDate.toISOString().split('T')[0], price: (sum / count) });
+                        }
+                        // Reset variables for the new month
+                        currentDate = new Date(dataDate);
+                        sum = parseFloat(dataPoint.price);
+                        count = 1;
+                    } else {
+                        // If the current data point falls within the current month
+                        sum += parseFloat(dataPoint.price); // Add the price to the sum
+                        count++; // Increment the count
+                    }
+                    break;
+                default:
+                    // In default mode, each data point is added to the aggregated data without modification
+                    aggregatedData.push({ ...dataPoint });
+                    break;
+            }
+        });
+
+        // Return the aggregated data array
+        return aggregatedData;
+    }
+
+    document.querySelectorAll('.time-s-btn').forEach(button => {
+        // Add a click event listener to each button
+        button.addEventListener('click', function () {
+            aggregationMode = this.textContent.toLowerCase();
+
+            // Reset the style of all buttons to remove any previous selections
+            document.querySelectorAll('.time-s-btn').forEach(btn => {
+                btn.style.borderColor = '';
+                btn.style.color = ''; 
+            });
+
+            // Find the button corresponding to the selected aggregation mode using its ID
+            let selectedButton = document.getElementById(aggregationMode + '-btn');
+            if (selectedButton) {
+                selectedButton.style.borderColor = '#2980b9'; 
+                selectedButton.style.color = '#2980b9';
+            } else {
+                // If the selected button is not found, log an error message to the console
+                console.error('Selected button not found:', aggregationMode + '-btn');
+            }
+
+            sendRequest(selectedCurrency);
+        });
+    });
+
+
+
+</script>
+
+</html>
